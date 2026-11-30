@@ -1,0 +1,621 @@
+%!TEX program = xelatex
+\RequirePackage{fix-cm}
+\documentclass[12pt,a4paper]{report}
+
+% ==================== GÓI CƠ BẢN & FONT TIMES NEW ROMAN ====================
+% Tự động tương thích cả XeLaTeX/LuaLaTeX lẫn pdfLaTeX mặc định trên Overleaf
+\usepackage{iftex}
+\ifTUTeX
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }
+  \IfFontExistsTF{Consolas}{%
+    \setmonofont[Scale=0.88]{Consolas}%
+  }{%
+    \IfFontExistsTF{DejaVu Sans Mono}{%
+      \setmonofont[Scale=0.82]{DejaVu Sans Mono}%
+    }{%
+      \setmonofont[Scale=0.88]{TeX Gyre Cursor}%
+    }%
+  }
+\else
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage{newtxtext}
+\fi
+
+\usepackage{geometry}
+\geometry{
+  a4paper,
+  top=2.5cm,
+  bottom=2.5cm,
+  left=3.0cm,
+  right=2.0cm,
+  headheight=15pt
+}
+
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ==================== VIỆT HÓA TIÊU ĐỀ CHUẨN ====================
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\chaptername}{CHƯƠNG}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+
+% ==================== ĐỊNH DẠNG CHƯƠNG, MỤC & HEADER/FOOTER ====================
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{15}{18}\bfseries\centering}
+  {\chaptername\ \thechapter}{6pt}{\fontsize{15}{18}\bfseries\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-15pt}{18pt}
+
+\titleformat{\section}
+  {\normalfont\fontsize{13}{16}\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\fontsize{12}{15}\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12}{15}\bfseries\itshape}{\thesubsubsection}{0.8em}{}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=blue!60!black,
+  urlcolor=blue!70!black,
+  pdftitle={Bao cao Do an Vietnamese NER - Thanh vien 1: Du lieu va BiLSTM-CRF},
+  pdfauthor={Nguyen Minh Huy}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Đồ án môn Học sâu (VNU-UET) -- Nhận dạng thực thể có tên tiếng Việt (NER)}}
+\fancyhead[R]{\small\textit{BiLSTM-CRF \& Pipeline Dữ liệu}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+\sloppy
+
+% ==================== BẮT ĐẦU TÀI LIỆU ====================
+\begin{document}
+
+% ==================== TRANG BÌA CHUẨN VNU-UET ====================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=1.6pt]
+      ($(current page.north west)+(2.2cm,-1.8cm)$)
+      rectangle
+      ($(current page.south east)+(-1.6cm,1.8cm)$);
+    \draw[line width=0.6pt]
+      ($(current page.north west)+(2.35cm,-1.95cm)$)
+      rectangle
+      ($(current page.south east)+(-1.75cm,1.95cm)$);
+  \end{tikzpicture}
+
+  \begin{center}
+    {\fontsize{13}{16}\selectfont \textbf{ĐẠI HỌC QUỐC GIA HÀ NỘI}}\\[4pt]
+    {\fontsize{14}{17}\selectfont \textbf{TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}}\\[6pt]
+    \rule{6cm}{0.6pt}
+
+    \vspace{2.2cm}
+    {\fontsize{14}{18}\selectfont \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}}\\[8pt]
+    {\fontsize{13}{16}\selectfont \textbf{HỌC SÂU (DEEP LEARNING)}}
+
+    \vspace{1.4cm}
+    {\fontsize{17}{24}\selectfont \textbf{XÂY DỰNG PIPELINE TIỀN XỬ LÝ DỮ LIỆU VÀ MÔ HÌNH BiLSTM-CRF CHO BÀI TOÁN NHẬN DẠNG THỰC THỂ CÓ TÊN TIẾNG VIỆT (NER)}}
+
+    \vspace{0.8cm}
+    {\fontsize{12}{16}\selectfont \textit{(Phần thực hiện của Thành viên 1 -- Nền tảng dữ liệu chuẩn hóa \& Mô hình chuỗi BiLSTM-CRF từ đầu trên tập PhoNER\_COVID19)}}
+
+    \vspace{2.4cm}
+    \begin{tabular}{>{\bfseries}l l}
+      Sinh viên thực hiện: & Nguyễn Minh Huy (Thành viên 1) \\
+      Nhánh phát triển Git: & \texttt{Huy-1} (Repository: \texttt{VietnameseNER}) \\
+      Bộ dữ liệu thực nghiệm: & PhoNER\_COVID19 (Word-level \& Syllable-level) \\
+      Mô hình phụ trách: & Char-CNN / Char-BiLSTM + BiLSTM + Linear-Chain CRF \\
+    \end{tabular}
+
+    \vfill
+    {\fontsize{12}{15}\selectfont \textbf{HÀ NỘI -- NĂM 2026}}
+  \end{center}
+\end{titlepage}
+
+% ==================== MỤC LỤC & DANH MỤC ====================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoftables
+\clearpage
+\listoffigures
+\clearpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ==================== CHƯƠNG 1 ====================
+\chapter{Tổng quan đề tài và Phạm vi công việc}
+
+\section{Đặt vấn đề}
+Nhận dạng thực thể có tên (Named Entity Recognition -- NER) là một trong những bài toán nền tảng của Xử lý Ngôn ngữ Tự nhiên (NLP). Cho một câu văn bản tiếng Việt gồm $T$ đơn vị từ $X = (x_1, x_2, \dots, x_T)$, nhiệm vụ của hệ thống là dự đoán chuỗi nhãn tương ứng $Y = (y_1, y_2, \dots, y_T)$ theo sơ đồ gán nhãn chuỗi \textbf{IOB2 (BIO)}, trong đó:
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{\texttt{B-TYPE} (Begin):} Token mở đầu của một thực thể thuộc lớp \texttt{TYPE}.
+  \item \textbf{\texttt{I-TYPE} (Inside):} Token tiếp theo nằm bên trong cùng thực thể thuộc lớp \texttt{TYPE}.
+  \item \textbf{\texttt{O} (Outside):} Token không thuộc bất kỳ thực thể nào.
+\end{itemize}
+
+Tiếng Việt có nhiều đặc thù gây khó khăn cho bài toán NER: ranh giới từ không đồng nhất với khoảng trắng (từ đơn âm tiết vs. từ ghép đa âm tiết), hệ thống dấu thanh có thể tồn tại ở hai dạng mã hóa Unicode khác nhau (NFC và NFD), và tỷ lệ xuất hiện thực thể mới ngoài từ vựng huấn luyện (Out-of-Vocabulary -- OOV) cao trong các miền chuyên biệt như y tế và dịch tễ.
+
+\section{Bối cảnh đồ án nhóm và Vai trò của Thành viên 1}
+Đồ án nhóm gồm 3 thành viên hướng tới so sánh thực nghiệm công bằng giữa ba trường phái NER tiếng Việt: (1) \textbf{BiLSTM-CRF truyền thống tự cài đặt từ đầu}, (2) \textbf{Pretrained Transformers} (PhoBERT, XLM-RoBERTa), và (3) \textbf{Mô hình ngôn ngữ lớn (LLM In-Context Learning)}.
+
+Trong đó, \textbf{Thành viên 1} đảm nhận hai trụ cột nền tảng quyết định chất lượng và tính công bằng của toàn bộ dự án:
+\begin{enumerate}[leftmargin=1.2cm]
+  \item \textbf{Xây dựng Pipeline dữ liệu dùng chung (Single Source of Truth):} Tải tự động, chuẩn hóa Unicode NFC, đồng bộ nhãn sang chuẩn IOB2, xuất định dạng CoNLL sạch hai cột phân cách bằng Tab (\texttt{\textbackslash t}) ở cả hai cấp độ \texttt{word} và \texttt{syllable}, cùng bộ thống kê khám phá dữ liệu (EDA) và kiểm thử đơn vị.
+  \item \textbf{Thiết kế và tự cài đặt hoàn chỉnh mô hình BiLSTM-CRF từ đầu:} Cài đặt thủ công các thành phần cốt lõi bằng PyTorch (không dùng thư viện CRF bên ngoài), bao gồm \texttt{CharCNN}, \texttt{CharBiLSTM}, tầng \texttt{BiLSTM} 2 chiều 2 tầng, tầng \texttt{Linear-Chain CRF} (thuật toán Forward Log-Sum-Exp, giải mã Viterbi và tùy chọn ràng buộc BIO), pipeline huấn luyện GPU, phân tích OOV chính xác theo span, API suy luận cho Web Demo, bộ 27 kiểm thử tự động và tài liệu hướng dẫn kỹ thuật từng bước.
+\end{enumerate}
+
+\section{Tổng hợp cấu trúc mã nguồn đã triển khai}
+Bảng~\ref{tab:repo_modules} tóm tắt các module và tệp tin chính do Thành viên 1 xây dựng trong kho mã nguồn \texttt{VietnameseNER} (nhánh \texttt{Huy-1}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Danh mục các module mã nguồn, kiểm thử và tài liệu do Thành viên 1 triển khai.}
+  \label{tab:repo_modules}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{>{\ttfamily\footnotesize\raggedright\arraybackslash}p{6.5cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \normalfont\textbf{Đường dẫn tệp} & \textbf{Chức năng chính} \\
+    \midrule
+    scripts/download\_data.py & Tự động tải PhoNER\_COVID19 (word \& syllable), chuẩn hóa NFC, IOB2 và xuất vào \texttt{data/processed/}. \\
+    src/data\_loader/conll\_dataset.py & Đọc CoNLL đa cột, \texttt{normalize\_text}, \texttt{iob1\_to\_iob2}, \texttt{Vocab} (kèm \texttt{from\_itos}), \texttt{NERDataset}, \texttt{make\_collate}. \\
+    src/data\_loader/embeddings.py & Nạp Word2Vec/FastText, tự huấn luyện Word2Vec, \texttt{build\_embedding\_matrix} và \texttt{inspect\_coverage}. \\
+    notebooks/eda.py & Thống kê số câu, số token, phân vị độ dài, phân bố nhãn, kiểm tra vi phạm BIO và tỷ lệ OOV. \\
+    src/models/bilstm\_crf/\allowbreak char\_encoder.py & \texttt{CharCNN} (1D Conv + Masked Max-Pool) và \texttt{CharBiLSTM} (\texttt{pack\_padded\_sequence}, zero hóa pad). \\
+    src/models/bilstm\_crf/crf.py & Tự cài đặt \texttt{CRF} (Forward Log-space, NLL, Viterbi) và \texttt{build\_bio\_constraints}. \\
+    src/models/bilstm\_crf/model.py & Kiến trúc tổng hợp \texttt{BiLSTMCRF} (hỗ trợ \texttt{use\_crf}, \texttt{constrain\_bio}, \texttt{word\_dropout}, \texttt{CharCNN/CharBiLSTM}). \\
+    src/models/bilstm\_crf/inference.py & Lớp \texttt{BiLSTMCRFPredictor} nạp checkpoint (\texttt{weights\_only=True}), hàm \texttt{predict} và \texttt{predict\_entities}. \\
+    src/evaluation/metrics.py & Đánh giá Span-level Strict F1 theo chuẩn IOB2 bằng \texttt{seqeval} dùng chung cho cả nhóm. \\
+    scripts/train\_bilstm.py & Huấn luyện GPU/CPU, gradient clipping, Early Stopping theo Dev F1, xuất \texttt{best.pt}, \texttt{metrics.json}, \texttt{test\_pred.tsv}. \\
+    scripts/overfit\_one\_batch.py & Kiểm chứng hội tụ nhanh (sanity check) trên 1 batch 8 câu thật trước khi huấn luyện toàn tập. \\
+    scripts/analyze\_oov.py & Phân hoạch span chính xác qua \texttt{seqeval.scheme.Entities}, đo F1 riêng cho In-Vocab và OOV. \\
+    tests/test\_*.py & 6 bộ unit test (27 test cases) kiểm chứng dữ liệu, embedding, char encoder, CRF vét cạn, mô hình, đánh giá và suy luận. \\
+    docs/BILSTM\_CRF\_\allowbreak STEP\_BY\_STEP\_GUIDE.md & Tài liệu hướng dẫn chi tiết 12 bước bám sát mã nguồn thực tế, kèm kế hoạch 8 thí nghiệm Ablation. \\
+    progress.html & Bảng điều khiển HTML trực quan hóa tiến độ 12 bước và cấu trúc thư mục dự án. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ==================== CHƯƠNG 2 ====================
+\chapter{Pipeline Tiền xử lý Dữ liệu và Khám phá Dữ liệu (EDA)}
+
+\section{Bộ dữ liệu thực nghiệm PhoNER\_COVID19}
+Nghiên cứu sử dụng bộ dữ liệu \textbf{PhoNER\_COVID19} do VinAI Research công bố, gồm các bài báo tin tức tiếng Việt về dịch COVID-19 được gán nhãn thủ công theo 10 loại thực thể chuyên miền: \texttt{PATIENT\_ID}, \texttt{NAME}, \texttt{AGE}, \texttt{GENDER}, \texttt{JOB}, \texttt{LOCATION}, \texttt{ORGANIZATION}, \texttt{SYMPTOM\_AND\_DISEASE}, \texttt{TRANSPORTATION} và \texttt{DATE} (tổng cộng 20 nhãn BIO bao gồm nhãn \texttt{O}). Dữ liệu gốc có sẵn hai phiên bản: cấp độ từ ghép (\texttt{word}, nối âm tiết bằng dấu \texttt{\_}) và cấp độ âm tiết (\texttt{syllable}).
+
+\section{Quy trình làm sạch và chuẩn hóa (\texttt{raw} sang \texttt{processed})}
+Script \texttt{scripts/download\_data.py} và module \texttt{src/data\_loader/conll\_dataset.py} thực hiện bốn bước chuẩn hóa bắt buộc để tạo thư mục \texttt{data/processed/\{word,syllable\}/}:
+
+\begin{enumerate}[leftmargin=1.2cm]
+  \item \textbf{Chuẩn hóa Unicode NFC (\texttt{normalize\_text}):} Đưa toàn bộ văn bản về dạng dựng sẵn \texttt{unicodedata.normalize("NFC", s).strip()}. Bước này loại bỏ sự không nhất quán giữa mã hóa tổ hợp (NFD -- nhiều code point cho một chữ cái có dấu) và dựng sẵn (NFC -- 1 code point), tránh lỗi tra nhầm \texttt{<UNK>} ở nhánh từ và sai đặc trưng ở nhánh ký tự.
+  \item \textbf{Chuẩn hóa sơ đồ nhãn IOB1 $\rightarrow$ IOB2 (\texttt{iob1\_to\_iob2}):} Mọi nhãn \texttt{I-X} đứng sau \texttt{O} hoặc sau thực thể khác loại (\texttt{prev[2:] != t[2:]}) được chuyển thành \texttt{B-X}. Hàm có tính lũy đẳng (idempotent): chạy trên dữ liệu đã đúng IOB2 không làm thay đổi nhãn.
+  \item \textbf{Đồng bộ cấu trúc cột CoNLL:} Đọc linh hoạt file đa cột (hỗ trợ cả cấu trúc 2 cột của PhoNER\_COVID19 lẫn 4 cột của VLSP), bỏ qua dòng \texttt{-DOCSTART-} hoặc dòng lỗi, chuẩn hóa ký tự phân cách giữa token và nhãn thành đúng một ký tự Tab (\texttt{\textbackslash t}) và phân cách câu bằng đúng một dòng trống.
+  \item \textbf{Chống rò rỉ dữ liệu khi xây dựng từ điển (\texttt{build\_vocabs}):} Từ điển từ (\texttt{word\_vocab}, có \texttt{<PAD>=0}, \texttt{<UNK>=1}, viết thường token), từ điển ký tự (\texttt{char\_vocab}, giữ nguyên chữ hoa/thường để bảo toàn tín hiệu tên riêng) và từ điển nhãn (\texttt{tag\_to\_id}, luôn cố định \texttt{"O"=0}) chỉ được xây dựng duy nhất từ tập \texttt{train}.
+\end{enumerate}
+
+\section{Kết quả Khám phá Dữ liệu (EDA)}
+Chạy script \texttt{notebooks/eda.py} trên tập dữ liệu đã chuẩn hóa cấp độ từ ghép (\texttt{data/processed/word/}) thu được các chỉ số thống kê tổng hợp tại Bảng~\ref{tab:eda_summary} và phân bố chi tiết các nhãn thực thể tại Bảng~\ref{tab:tag_dist}.
+
+\begin{table}[H]
+  \centering
+  \caption{Thống kê tổng quan bộ dữ liệu PhoNER\_COVID19 (Word-level).}
+  \label{tab:eda_summary}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{l r r r}
+    \toprule
+    \textbf{Chỉ số thống kê} & \textbf{Train} & \textbf{Dev} & \textbf{Test} \\
+    \midrule
+    Số câu (Sentences) & 5.027 & 2.000 & 3.000 \\
+    Tổng số token & 132.511 & 56.283 & 85.678 \\
+    Số từ duy nhất (lowercase) & 4.671 & 3.914 & 4.946 \\
+    Độ dài câu trung bình (Mean) & 26,36 & 28,14 & 28,56 \\
+    Độ dài câu trung vị (Median) & 24,0 & 25,0 & 26,0 \\
+    Phân vị thứ 95 độ dài câu (p95) & 50,0 & 54,0 & 55,0 \\
+    Độ dài câu lớn nhất (Max) & 161 & 138 & 162 \\
+    Số câu dài $> 100$ tokens & 4 (0,08\%) & 2 (0,10\%) & 7 (0,23\%) \\
+    Số chuyển tiếp BIO vi phạm & 0 & 0 & 0 \\
+    Tỷ lệ token OOV so với Train & 0,00\% & 2,33\% & 2,65\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Phân bố số lượng token theo nhóm nhãn trên tập Train và tập Test (Word-level).}
+  \label{tab:tag_dist}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{l r r r r}
+    \toprule
+    \textbf{Nhãn (B- / I-)} & \textbf{Train (B-)} & \textbf{Train (I-)} & \textbf{Test (B-)} & \textbf{Test (I-)} \\
+    \midrule
+    \texttt{LOCATION} & 5.398 & 5.242 & 4.441 & 4.918 \\
+    \texttt{PATIENT\_ID} & 3.240 & 11 & 2.005 & 27 \\
+    \texttt{DATE} & 2.549 & 2.500 & 1.654 & 1.750 \\
+    \texttt{SYMPTOM\_AND\_DISEASE} & 1.439 & 1.552 & 1.136 & 1.486 \\
+    \texttt{ORGANIZATION} & 1.137 & 2.545 & 771 & 2.014 \\
+    \texttt{AGE} & 682 & 2 & 582 & 6 \\
+    \texttt{GENDER} & 542 & 0 & 462 & 0 \\
+    \texttt{NAME} & 349 & 13 & 318 & 13 \\
+    \texttt{TRANSPORTATION} & 226 & 67 & 193 & 69 \\
+    \texttt{JOB} & 205 & 62 & 173 & 114 \\
+    \midrule
+    \texttt{O} (Outside) & \multicolumn{2}{c}{104.750 (79,05\%)} & \multicolumn{2}{c}{63.546 (74,17\%)} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Nhận xét rút ra từ EDA:}
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Mất cân bằng lớp nghiêm trọng:} Nhãn \texttt{O} chiếm 79,05\% tập Train; các lớp như \texttt{JOB} (205 thực thể) và \texttt{TRANSPORTATION} (226 thực thể) rất hiếm so với \texttt{LOCATION} (5.398 thực thể). Điều này khẳng định độ chính xác mức token (token accuracy) là không phù hợp và bắt buộc phải đánh giá bằng \textbf{Span-level Strict F1}.
+  \item \textbf{Độ dài câu gọn:} 95\% số câu có độ dài $\le 55$ token, chỉ khoảng 0,1--0,2\% dài hơn 100 token, giúp cơ chế \textbf{Dynamic Padding} theo từng mini-batch trong \texttt{make\_collate} tiết kiệm bộ nhớ đáng kể.
+  \item \textbf{Tỷ lệ thực thể chứa OOV đáng kể:} Dù tỷ lệ token OOV trên tập Test chỉ là 2,65\% (2.269/85.678 token), các từ lạ này lại tập trung mạnh vào tên người, địa danh và mã số bệnh nhân (chiếm tới \textbf{11,84\%} tổng số thực thể tập Test), chứng tỏ vai trò thiết yếu của nhánh đặc trưng ký tự (\texttt{CharCNN}).
+\end{itemize}
+
+\section{Đóng gói Tensor Batch và Quản lý Embedding}
+Lớp \texttt{NERDataset} và hàm \texttt{make\_collate} chuyển mỗi mini-batch $B$ câu thành bộ 5 tensor: \texttt{words} $[B, T]$, \texttt{chars} $[B, T, L]$ (cắt tối đa \texttt{max\_word\_len = 40}), \texttt{tags} $[B, T]$, \texttt{mask} $[B, T]$ (kiểu \texttt{bool}, \texttt{True} tại vị trí token thật), và \texttt{lengths} $[B]$.
+
+Module \texttt{src/data\_loader/embeddings.py} hỗ trợ đầy đủ cả ba phương án biểu diễn từ: (i) nạp vector tiền huấn luyện Word2Vec/FastText (\texttt{load\_pretrained}), (ii) tự huấn luyện Skip-gram Word2Vec (\texttt{train\_word2vec}), và (iii) khởi tạo ngẫu nhiên đồng đều theo tỷ lệ $\mathcal{U}(-\sqrt{3/d}, +\sqrt{3/d})$ với vector \texttt{<PAD>} cố định bằng $0$ (\texttt{build\_embedding\_matrix}), kèm hàm chẩn đoán \texttt{inspect\_coverage} liệt kê top từ OOV phổ biến nhất.
+
+% ==================== CHƯƠNG 3 ====================
+\chapter{Thiết kế và Cài đặt Kiến trúc BiLSTM-CRF Từ Đầu}
+
+\section{Kiến trúc tổng thể và Luồng kích thước Tensor}
+Mô hình \texttt{BiLSTMCRF} (\texttt{src/models/bilstm\_crf/model.py}) kết hợp biểu diễn mức từ, biểu diễn hình thái ký tự, mã hóa ngữ cảnh hai chiều và giải mã chuỗi toàn cục. Hình~\ref{fig:arch} minh họa toàn bộ kiến trúc và kích thước tensor ứng với cấu hình chuẩn \texttt{configs/bilstm\_crf.yaml}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.65cm and 1.1cm,
+    box/.style={rectangle, draw=black!80, rounded corners=3pt, minimum height=0.85cm, align=center, font=\small, fill=blue!5, inner sep=5pt},
+    inputbox/.style={rectangle, draw=black!80, rounded corners=3pt, minimum height=0.75cm, align=center, font=\small, fill=gray!10, inner sep=5pt},
+    crfbox/.style={rectangle, draw=black!80, rounded corners=3pt, minimum height=0.9cm, align=center, font=\small\bfseries, fill=green!8, inner sep=6pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick}
+  ]
+    \node[inputbox] (words) {\texttt{words} $[B, T]$ \\ (+ Word Dropout $0.05$)};
+    \node[inputbox, right=1.8cm of words] (chars) {\texttt{chars} $[B, T, L]$ \\ ($L \le 40$)};
+
+    \node[box, below=of words] (wemb) {\texttt{nn.Embedding} \\ $[B, T, 300]$};
+    \node[box, below=of chars] (cenc) {\texttt{CharCNN} (1D Conv + Masked MaxPool) \\ $[B, T, 50]$};
+
+    \node[box, below=0.85cm of $(wemb)!0.5!(cenc)$, minimum width=8.2cm] (concat) {Concat + \texttt{Dropout(0.33)} $\rightarrow$ $[B, T, 350]$};
+    \node[box, below=of concat, minimum width=8.2cm] (bilstm) {\texttt{pack\_padded\_sequence} $\rightarrow$ 2-Layer BiLSTM ($256$/chiều) $\rightarrow$ $[B, T, 512]$};
+    \node[box, below=of bilstm, minimum width=8.2cm] (fc) {\texttt{Dropout(0.33)} + \texttt{nn.Linear(512, 20)} $\rightarrow$ Emissions $[B, T, 20]$};
+    \node[crfbox, below=of fc, minimum width=8.2cm] (crf) {Linear-Chain CRF (Forward Log-Sum-Exp Loss / Viterbi Decode) \\ \normalfont\footnotesize (Hỗ trợ tắt \texttt{use\_crf=False} cho Softmax Baseline \& \texttt{constrain\_bio=True})};
+
+    \draw[arr] (words) -- (wemb);
+    \draw[arr] (chars) -- (cenc);
+    \draw[arr] (wemb.south) -- ++(0,-0.3) -| ([xshift=-2.0cm]concat.north);
+    \draw[arr] (cenc.south) -- ++(0,-0.3) -| ([xshift=2.0cm]concat.north);
+    \draw[arr] (concat) -- (bilstm);
+    \draw[arr] (bilstm) -- (fc);
+    \draw[arr] (fc) -- (crf);
+  \end{tikzpicture}
+  \caption{Sơ đồ kiến trúc mô hình BiLSTM-CRF và luồng kích thước tensor (cấu hình chuẩn).}
+  \label{fig:arch}
+\end{figure}
+
+\section{Tầng biểu diễn ký tự (Char-CNN và Char-BiLSTM)}
+Module \texttt{src/models/bilstm\_crf/char\_encoder.py} cung cấp hai kiến trúc có cùng giao diện đầu vào $[B, T, L]$ và đầu ra $[B, T, D_c]$:
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{\texttt{CharCNN} (mặc định):} Ánh xạ mỗi ký tự sang vector 30 chiều (\texttt{padding\_idx=0}), áp dụng \texttt{Dropout(0.5)}, tích chập 1D với $50$ bộ lọc kích thước cửa sổ $k=3$ (\texttt{padding=1}) và hàm kích hoạt ReLU. Để khắc phục nhược điểm rò rỉ tham số \texttt{bias} tại các vị trí đệm ký tự, cài đặt thực hiện \textbf{che mặt nạ (pad-masking)} bằng cách gán giá trị $-10^9$ tại các vị trí ký tự pad trước phép max-pooling theo chiều ký tự, sau đó nhân với mặt nạ \texttt{has\_char} để ép các slot từ toàn pad về chính xác vector $0$.
+  \item \textbf{\texttt{CharBiLSTM} (phục vụ Ablation):} Chạy LSTM hai chiều trên chuỗi ký tự dùng \texttt{pack\_padded\_sequence} (clamp độ dài từ tối thiểu bằng 1), nối trạng thái ẩn cuối hai chiều và nhân mặt nạ \texttt{has\_char} để zero hóa các slot từ pad.
+\end{itemize}
+
+\section{Tầng mã hóa ngữ cảnh BiLSTM và Word Dropout}
+Vector ghép nối $x_t = [\mathbf{e}_{\text{word}}(w_t); \mathbf{e}_{\text{char}}(w_t)] \in \mathbb{R}^{350}$ đi qua lớp \texttt{Dropout(0.33)} rồi được đóng gói bằng \texttt{pack\_padded\_sequence(..., enforce\_sorted=False)} (với \texttt{lengths} trên CPU) trước khi đi qua \textbf{BiLSTM 2 tầng} (\texttt{hidden=256} mỗi chiều, đầu ra $h_t = [\overrightarrow{h_t}; \overleftarrow{h_t}] \in \mathbb{R}^{512}$). Sau đó lớp tuyến tính \texttt{nn.Linear(512, K)} sinh ma trận điểm phát xạ (emission scores) $P \in \mathbb{R}^{B \times T \times K}$.
+
+Trong quá trình huấn luyện, kỹ thuật \textbf{Word Dropout} ($p = 0.05$) thay thế ngẫu nhiên 5\% token thật bằng \texttt{<UNK>}, buộc mạng tận dụng thông tin ngữ cảnh hai chiều và đặc trưng hình thái từ \texttt{CharCNN}, nhờ đó cải thiện mạnh khả năng tổng quát hóa trên từ OOV.
+
+\section{Tự cài đặt Linear-Chain CRF}
+Lớp \texttt{CRF} (\texttt{src/models/bilstm\_crf/crf.py}) học ma trận điểm chuyển tiếp $A \in \mathbb{R}^{K \times K}$ (với $A_{i,j}$ là điểm chuyển từ nhãn $i$ sang nhãn $j$) cùng hai vector biên $A_{\text{start}}, A_{\text{end}} \in \mathbb{R}^K$.
+
+\subsection{Hàm điểm chuỗi và Hàm mất mát Negative Log-Likelihood}
+Với câu $X$ độ dài $T$ và chuỗi nhãn $y = (y_1, \dots, y_T)$, điểm số toàn cục của chuỗi được định nghĩa:
+\begin{equation}
+  s(X, y) = A_{\text{start}}[y_1] + \sum_{t=1}^{T} P_{t, y_t} + \sum_{t=2}^{T} A_{y_{t-1}, y_t} + A_{\text{end}}[y_T]
+\end{equation}
+
+Xác suất có điều kiện của chuỗi nhãn chuẩn $y^*$ là $P(y^* \mid X) = \frac{\exp(s(X, y^*))}{Z(X)}$, với hàm phân hoạch $Z(X) = \sum_{\tilde{y} \in \mathcal{Y}(X)} \exp(s(X, \tilde{y}))$. Hàm mất mát Negative Log-Likelihood (NLL) được tối thiểu hóa:
+\begin{equation}
+  \mathcal{L}_{\text{CRF}} = -\log P(y^* \mid X) = \log Z(X) - s(X, y^*) \ge 0
+\end{equation}
+
+\subsection{Thuật toán Forward trong không gian Log-Sum-Exp}
+Thay vì liệt kê $K^T$ chuỗi nhãn khả dĩ, $\log Z(X)$ được tính chính xác trong thời gian $O(T \cdot K^2)$ bằng quy hoạch động trên không gian log để tránh tràn số (underflow/overflow):
+\begin{align}
+  \alpha_1(k) &= A_{\text{start}}[k] + P_{1, k} \\
+  \alpha_t(k) &= P_{t, k} + \operatorname{LogSumExp}_{j=1}^{K} \big(\alpha_{t-1}(j) + A_{j, k}\big), \quad t = 2, \dots, T \\
+  \log Z(X)   &= \operatorname{LogSumExp}_{k=1}^{K} \big(\alpha_T(k) + A_{\text{end}}[k]\big)
+\end{align}
+Tại các bước đệm (\texttt{mask[:, t] == False}), toán tử \texttt{torch.where} giữ nguyên giá trị $\alpha_{t-1}$ nhằm đảm bảo phần padding không làm sai lệch hàm phân hoạch và gradient.
+
+\subsection{Giải mã Viterbi và Ràng buộc chuyển tiếp BIO}
+Khi suy luận, hàm \texttt{decode} thay $\operatorname{LogSumExp}$ bằng phép lấy cực đại $\max_j$ kết hợp lưu con trỏ ngược (\texttt{backpointers}) để truy vết chuỗi tối ưu $y_{\text{pred}} = \arg\max_y s(X, y)$.
+
+Ngoài ra, hàm \texttt{build\_bio\_constraints} tạo hai buffer bất biến (\texttt{start\_constraints}, \texttt{trans\_constraints}) áp mức phạt $-10^4$ lên mọi chuyển tiếp vi phạm IOB2 (mở đầu câu bằng \texttt{I-X}, chuyển từ \texttt{O} sang \texttt{I-X}, hoặc chuyển từ \texttt{B-X/I-X} sang \texttt{I-Y} với $X \neq Y$). Mô hình \texttt{BiLSTMCRF} cũng hỗ trợ cờ \texttt{use\_crf=False} (dùng \texttt{CrossEntropyLoss} có mask và giải mã \texttt{argmax}) để phục vụ trực tiếp thí nghiệm đối chứng Softmax vs. CRF.
+
+\section{Cơ chế Đánh giá Span-level, Phân tích OOV và Suy luận}
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Đánh giá chuẩn nhóm (\texttt{src/evaluation/metrics.py}):} Sử dụng \texttt{seqeval} ở chế độ \texttt{mode="strict", scheme=IOB2, zero\_division=0} -- một thực thể chỉ được tính đúng khi khớp hoàn toàn cả ranh giới bắt đầu/kết thúc lẫn loại nhãn.
+  \item \textbf{Phân tích OOV chính xác theo phân hoạch Span (\texttt{scripts/analyze\_oov.py}):} Trích xuất tập span chuẩn $G$ và dự đoán $\hat{G}$ bằng \texttt{seqeval.scheme.Entities(..., scheme=IOB2, suffix=False)} (chú ý chỉ số kết thúc \texttt{e.end} là exclusive). Cả span chuẩn và span dự đoán đều được phân hoạch nhất quán thành hai tập rời nhau: \textit{In-Vocab} (100\% token thuộc tập train) và \textit{OOV} (có $\ge 1$ token ngoài tập train), đảm bảo không đếm trùng lỗi dương tính giả (False Positive) và tổng F1 khớp tuyệt đối với \texttt{seqeval}.
+  \item \textbf{Module suy luận (\texttt{src/models/bilstm\_crf/inference.py}):} Lớp \texttt{BiLSTMCRFPredictor} nạp checkpoint an toàn với \texttt{weights\_only=True}, khôi phục từ điển qua \texttt{Vocab.from\_itos}, áp dụng đúng tiền xử lý NFC + tách từ \texttt{pyvi}, cung cấp cả \texttt{predict()} (cặp token--nhãn) và \texttt{predict\_entities()} (danh sách thực thể đã gom span cho giao diện Web Demo Streamlit).
+\end{itemize}
+
+% ==================== CHƯƠNG 4 ====================
+\chapter{Kiểm thử Hệ thống và Kết quả Thực nghiệm}
+
+\section{Kiểm thử đơn vị và Kiểm chứng hội tụ (Sanity Check)}
+Toàn bộ 6 tệp kiểm thử tự động trong thư mục \texttt{tests/} đã được chạy bằng \texttt{pytest} và đạt \textbf{27/27 pass (100\%)}:
+\begin{itemize}[leftmargin=1.2cm]
+  \item \texttt{tests/test\_data.py} (4 tests): Kiểm chứng chuẩn hóa Unicode NFC, chuyển đổi \texttt{iob1\_to\_iob2}, tính chất \texttt{Vocab} (\texttt{PAD=0}, \texttt{UNK=1}, \texttt{"O"=0}, \texttt{from\_itos}) và padding/masking của \texttt{make\_collate}.
+  \item \texttt{tests/test\_embeddings.py} (3 tests): Kiểm chứng khởi tạo ma trận ngẫu nhiên, copy chính xác vector Word2Vec, fallback lowercase, bắt lỗi lệch chiều và thống kê \texttt{inspect\_coverage}.
+  \item \texttt{tests/test\_char\_encoder.py} (5 tests): Kiểm chứng kích thước đầu ra của \texttt{CharCNN} và \texttt{CharBiLSTM}, tính bất biến khi thêm ký tự đệm cuối từ, đầu ra bằng $0$ tuyệt đối cho slot từ pad và lan truyền gradient.
+  \item \texttt{tests/test\_crf.py} (7 tests): \textbf{Kiểm chứng bắt buộc đối chiếu với vét cạn (Brute Force $K^T$)} cho cả CRF tự do và CRF có ràng buộc BIO; xác nhận sai số $|\log Z_{\text{DP}} - \log Z_{\text{brute}}| < 10^{-4}$, đường đi Viterbi trùng khớp tuyệt đối, xử lý câu độ dài $T=1$, không bao giờ sinh chuyển tiếp BIO bất hợp lệ khi bật \texttt{constrain\_bio=True}, và loss giảm mạnh khi tối ưu hóa.
+  \item \texttt{tests/test\_model.py} (4 tests): Kiểm chứng mọi biến thể (\texttt{CharCNN+CRF}, \texttt{CharBiLSTM+CRF}, Word-only CRF, Softmax baseline, BIO-constrained CRF, đóng băng embedding), bảo toàn trạng thái \texttt{train/eval} trong \texttt{predict()}, và hội tụ overfit 1 batch.
+  \item \texttt{tests/test\_eval\_and\_inference.py} (4 tests): Kiểm chứng \texttt{compute\_span\_metrics}, \texttt{evaluate\_prediction\_file}, tính chính xác không đếm trùng FP của \texttt{compute\_oov\_metrics} (khớp \texttt{seqeval} tới $10^{-6}$), và chu trình lưu/nạp/suy luận \texttt{BiLSTMCRFPredictor}.
+\end{itemize}
+
+Ngoài ra, kiểm chứng \textbf{Overfit 1 batch} (\texttt{scripts/overfit\_one\_batch.py}) trên 8 câu đầu của tập \texttt{data/processed/word/train.conll} trong 300 bước cho thấy hàm mất mát giảm từ \textbf{88,1818} xuống \textbf{0,0044} ($< 0,1$) và dự đoán khớp \textbf{100\%} toàn bộ 18 token của câu kiểm tra.
+
+\section{Thiết lập thực nghiệm huấn luyện đầy đủ}
+Mô hình chính được huấn luyện trên máy có GPU \textbf{NVIDIA GeForce RTX 4060 Laptop GPU} (PyTorch \texttt{2.6.0+cu124}, Python 3.11 trong môi trường \texttt{.venv\_cuda}) theo cấu hình \texttt{configs/bilstm\_crf.yaml}:
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Biểu diễn đầu vào:} Word embedding 300 chiều (khởi tạo ngẫu nhiên đồng đều, fine-tune), Char-CNN (char\_dim=30, 50 filters, kernel\_size=3, char\_dropout=0.5), word\_dropout=0.05.
+  \item \textbf{Mã hóa \& Giải mã:} BiLSTM 2 tầng, hidden=256/chiều (512 chiều hai hướng), dropout=0.33, Linear-Chain CRF (20 nhãn). Tổng số tham số của mô hình: \textbf{4.244.814 tham số ($\approx$ 4,24M)}.
+  \item \textbf{Tối ưu hóa:} Adam ($\text{lr} = 10^{-3}$), \texttt{batch\_size = 32}, gradient clipping $= 5.0$, tối đa 50 epochs, Early Stopping với \texttt{patience = 7} theo Span-level F1 trên tập Dev, cố định \texttt{seed = 42}.
+\end{itemize}
+
+\section{Diễn biến huấn luyện và Hội tụ}
+Trong quá trình huấn luyện đầy đủ (\texttt{checkpoints/bilstm\_crf/metrics.json}), Train Loss giảm đều từ \textbf{15,6271} (Epoch 1) xuống \textbf{0,1987} (Epoch 24). Dev F1 tăng nhanh từ \textbf{77,44\%} ở Epoch 1 lên \textbf{91,05\%} ở Epoch 4 và đạt đỉnh \textbf{92,97\%} tại \textbf{Epoch 24}. Sau 7 epochs liên tiếp không vượt ngưỡng đỉnh, cơ chế Early Stopping dừng huấn luyện tại \textbf{Epoch 31} và nạp lại trọng số tốt nhất tại Epoch 24 để đánh giá duy nhất một lần trên tập Test. Hình~\ref{fig:learning_curve} minh họa đường cong hội tụ thực tế.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.92\textwidth,
+      height=6.8cm,
+      xlabel={Epoch},
+      ylabel={Dev F1 (Strict, \%)},
+      xmin=1, xmax=31,
+      ymin=74, ymax=95,
+      grid=major,
+      grid style={dashed, gray!35},
+      legend pos=south east,
+      legend style={font=\small},
+      axis y line*=left,
+      ylabel style={color=blue!75!black}
+    ]
+      \addplot[color=blue!75!black, thick, mark=*, mark size=1.5pt] coordinates {
+        (1,77.44) (2,84.84) (3,89.79) (4,91.05) (5,91.59) (6,92.18) (7,91.84)
+        (8,92.14) (9,91.79) (10,92.26) (11,92.20) (12,92.74) (13,91.87) (14,92.61)
+        (15,92.69) (16,92.73) (17,92.85) (18,92.39) (19,92.30) (20,92.69) (21,92.45)
+        (22,92.79) (23,92.46) (24,92.97) (25,92.95) (26,92.61) (27,92.80) (28,92.88)
+        (29,92.77) (30,92.91) (31,92.48)
+      };
+      \addlegendentry{Dev F1 (\%)}
+      \addplot[only marks, mark=star, mark size=4pt, color=green!60!black] coordinates {(24,92.97)};
+      \addlegendentry{Best Epoch 24 (92,97\%)}
+    \end{axis}
+
+    \begin{axis}[
+      width=0.92\textwidth,
+      height=6.8cm,
+      xmin=1, xmax=31,
+      ymin=0, ymax=17,
+      axis y line*=right,
+      axis x line=none,
+      ylabel={Train NLL Loss},
+      ylabel style={color=red!75!black},
+      legend style={at={(0.98,0.28)}, anchor=east, font=\small}
+    ]
+      \addplot[color=red!75!black, thick, dashed, mark=square*, mark size=1.3pt] coordinates {
+        (1,15.63) (2,3.59) (3,2.21) (4,1.59) (5,1.23) (6,1.03) (7,0.86)
+        (8,0.77) (9,0.74) (10,0.62) (11,0.55) (12,0.51) (13,0.44) (14,0.43)
+        (15,0.40) (16,0.38) (17,0.34) (18,0.31) (19,0.28) (20,0.30) (21,0.31)
+        (22,0.25) (23,0.23) (24,0.20) (25,0.19) (26,0.19) (27,0.21) (28,0.18)
+        (29,0.19) (30,0.18) (31,0.18)
+      };
+      \addlegendentry{Train Loss}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Đường cong huấn luyện thực tế của BiLSTM-CRF (31 epochs, Early Stopping tại Epoch 31).}
+  \label{fig:learning_curve}
+\end{figure}
+
+\section{Kết quả đánh giá chi tiết trên tập Test}
+Đánh giá checkpoint tốt nhất (\texttt{checkpoints/bilstm\_crf/best.pt}) trên toàn bộ 3.000 câu của tập Test (11.735 thực thể chuẩn) đạt \textbf{Micro F1 = 92,24\%} (Precision = 92,70\%, Recall = 91,78\%), \textbf{Macro F1 = 88,86\%}, với tốc độ suy luận trung bình chỉ \textbf{1,542 ms/câu} trên GPU. Bảng~\ref{tab:per_entity} trình bày kết quả chi tiết theo từng loại thực thể.
+
+\begin{table}[H]
+  \centering
+  \caption[Kết quả Span-level Strict theo từng loại thực thể trên tập Test]{Kết quả đánh giá Span-level Strict theo từng loại thực thể trên tập Test PhoNER\_COVID19.}
+  \label{tab:per_entity}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{l r r r r}
+    \toprule
+    \textbf{Loại thực thể} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1-Score (\%)} & \textbf{Support} \\
+    \midrule
+    \texttt{PATIENT\_ID} & 97,00 & 98,45 & \textbf{97,72} & 2.005 \\
+    \texttt{DATE} & 96,62 & 98,49 & \textbf{97,54} & 1.654 \\
+    \texttt{AGE} & 95,75 & 96,74 & 96,24 & 582 \\
+    \texttt{GENDER} & 93,99 & 94,81 & 94,40 & 462 \\
+    \texttt{LOCATION} & 91,11 & 92,03 & 91,56 & 4.441 \\
+    \texttt{TRANSPORTATION} & 94,44 & 88,08 & 91,15 & 193 \\
+    \texttt{NAME} & 91,18 & 87,74 & 89,42 & 318 \\
+    \texttt{ORGANIZATION} & 89,70 & 80,16 & 84,66 & 771 \\
+    \texttt{SYMPTOM\_AND\_DISEASE} & 87,66 & 80,63 & 84,00 & 1.136 \\
+    \texttt{JOB} & 70,07 & 55,49 & 61,94 & 173 \\
+    \midrule
+    \textbf{Micro Avg} & \textbf{92,70} & \textbf{91,78} & \textbf{92,24} & \textbf{11.735} \\
+    \textbf{Macro Avg} & 90,75 & 87,26 & 88,86 & 11.735 \\
+    \textbf{Weighted Avg} & 92,55 & 91,78 & 92,12 & 11.735 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      xbar,
+      width=0.72\textwidth,
+      height=7.2cm,
+      xlabel={Span-level Strict F1-Score (\%)},
+      xmin=50, xmax=103,
+      symbolic y coords={JOB,SYMPTOM\_AND\_DISEASE,ORGANIZATION,NAME,TRANSPORTATION,LOCATION,GENDER,AGE,DATE,PATIENT\_ID},
+      ytick=data,
+      yticklabel style={font=\footnotesize},
+      nodes near coords,
+      nodes near coords align={horizontal},
+      every node near coord/.append style={font=\footnotesize},
+      bar width=11pt,
+      grid=major,
+      grid style={dashed, gray!30},
+      enlarge y limits=0.08
+    ]
+      \addplot[fill=blue!55!cyan!70, draw=blue!70!black] coordinates {
+        (61.94,JOB)
+        (84.00,SYMPTOM\_AND\_DISEASE)
+        (84.66,ORGANIZATION)
+        (89.42,NAME)
+        (91.15,TRANSPORTATION)
+        (91.56,LOCATION)
+        (94.40,GENDER)
+        (96.24,AGE)
+        (97.54,DATE)
+        (97.72,PATIENT\_ID)
+      };
+    \end{axis}
+  \end{tikzpicture}
+  \caption{So sánh Span-level Strict F1 (\%) trên 10 lớp thực thể của tập Test.}
+  \label{fig:per_entity_bar}
+\end{figure}
+
+\textbf{Phân tích hiệu năng theo từng lớp thực thể:}
+\begin{itemize}[leftmargin=1.2cm]
+  \item Các lớp có cấu trúc hình thái rõ ràng và ngữ cảnh lặp lại cao đạt F1 rất cao: \texttt{PATIENT\_ID} (97,72\%), \texttt{DATE} (97,54\%), \texttt{AGE} (96,24\%), \texttt{GENDER} (94,40\%). Nhánh \texttt{CharCNN} nhận diện rất tốt các mẫu chữ số và ký tự định dạng (\texttt{18/03}, \texttt{BN1342}).
+  \item Hai lớp \texttt{ORGANIZATION} (84,66\%) và \texttt{SYMPTOM\_AND\_DISEASE} (84,00\%) thường kéo dài nhiều token nên dễ gặp lỗi ranh giới (cắt thiếu hoặc thừa từ ở biên), kéo Recall xuống khoảng 80\%.
+  \item Lớp \texttt{JOB} đạt thấp nhất (61,94\%, Recall 55,49\%) do hai nguyên nhân: lượng mẫu huấn luyện ít nhất toàn tập (205 thực thể) và sự đa dạng ngữ nghĩa nghề nghiệp rất lớn ngoài vốn từ vựng Train khi chưa có biểu diễn ngữ nghĩa tiền huấn luyện (Word2Vec/PhoBERT).
+\end{itemize}
+
+\section{Phân tích thực thể In-Vocab vs. OOV và So sánh cấu hình}
+Bảng~\ref{tab:oov_compare} đối chiếu kết quả phân tích OOV chính xác theo phân hoạch span (\texttt{scripts/analyze\_oov.py}) giữa cấu hình thử nghiệm nhanh \texttt{test\_run} (1 tầng BiLSTM, \texttt{hidden=64}, 2 epochs) và cấu hình đầy đủ \texttt{bilstm\_crf} (2 tầng BiLSTM, \texttt{hidden=256}, 31 epochs).
+
+\begin{table}[H]
+  \centering
+  \caption[So sánh hiệu năng tổng thể và phân tích In-Vocab vs. OOV]{So sánh hiệu năng tổng thể và phân tích In-Vocab vs. OOV giữa bản \texttt{test\_run} và bản đầy đủ \texttt{bilstm\_crf}.}
+  \label{tab:oov_compare}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{l l r r r r r}
+    \toprule
+    \textbf{Cấu hình} & \textbf{Phân nhóm} & \textbf{Gold} & \textbf{Pred} & \textbf{P (\%)} & \textbf{R (\%)} & \textbf{F1 (\%)} \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{\texttt{test\_run} \\ (2 epochs, 64d)}}
+      & Toàn bộ Test & 11.735 & 11.243 & 87,42 & 83,76 & 85,55 \\
+      & In-Vocab (100\%) & 10.346 & 10.501 & 87,53 & 88,85 & 88,19 \\
+      & Chứa OOV ($\ge 1$) & 1.389 & 742 & 85,85 & 45,86 & 59,78 \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{\texttt{bilstm\_crf} \\ (Full GPU, 256d)}}
+      & Toàn bộ Test & 11.735 & 11.618 & \textbf{92,70} & \textbf{91,78} & \textbf{92,24} \\
+      & In-Vocab (100\%) & 10.346 & 10.360 & \textbf{93,81} & \textbf{93,94} & \textbf{93,88} \\
+      & Chứa OOV ($\ge 1$) & 1.389 & 1.258 & \textbf{83,55} & \textbf{75,67} & \textbf{79,41} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Kết quả cho thấy khi huấn luyện đầy đủ trên GPU với \texttt{word\_dropout = 0.05} và \texttt{CharCNN} có che mặt nạ pad:
+\begin{itemize}[leftmargin=1.2cm]
+  \item F1 trên thực thể \textbf{In-Vocab} tăng từ 88,19\% lên \textbf{93,88\%} (+5,69 điểm).
+  \item Đáng chú ý nhất, F1 trên nhóm thực thể \textbf{chứa từ lạ OOV} (chiếm 11,84\% tổng thực thể tập Test) nhảy vọt từ 59,78\% lên \textbf{79,41\%} (\textbf{+19,63 điểm F1}), với Recall tăng từ 45,86\% lên 75,67\%. Điều này khẳng định sức mạnh kết hợp giữa \texttt{CharCNN}, \texttt{word\_dropout} và ngữ cảnh hai chiều BiLSTM trong việc nhận diện các thực thể chưa từng xuất hiện khi huấn luyện.
+\end{itemize}
+
+\section{Minh họa suy luận thực tế phục vụ Web Demo}
+Kiểm thử lớp \texttt{BiLSTMCRFPredictor} trên câu văn bản tiếng Việt thô tự do:
+\begin{quote}
+  \textit{``Bệnh nhân 91 đang điều trị tại Bệnh viện Chợ Rẫy ở TP.HCM từ ngày 18/03/2020.''}
+\end{quote}
+Hệ thống tự động chuẩn hóa NFC, tách từ bằng \texttt{pyvi}, giải mã Viterbi và trả về chuỗi thực thể hợp lệ BIO qua \texttt{predict\_entities()}: \texttt{91} (\texttt{PATIENT\_ID}), ``Bệnh\_viện Chợ\_Rẫy'' (\texttt{LOCATION}), \texttt{TP. HCM} (\texttt{LOCATION}), \texttt{18/03/2020} (\texttt{DATE}), sẵn sàng tích hợp trực tiếp vào giao diện Web Demo Streamlit của Thành viên 3.
+
+% ==================== CHƯƠNG 5 ====================
+\chapter{Kết luận, Hạn chế và Hướng phát triển}
+
+\section{Kết luận và Sản phẩm bàn giao}
+Thành viên 1 đã hoàn thành toàn bộ các mục tiêu kỹ thuật và sản phẩm bàn giao cho nhóm trên nhánh \texttt{Huy-1} (Pull Request \#1):
+\begin{enumerate}[leftmargin=1.2cm]
+  \item \textbf{Dữ liệu chuẩn hóa dùng chung:} Hai bộ dữ liệu sạch \texttt{data/processed/word/} và \texttt{data/processed/syllable/} (chuẩn NFC, IOB2, Tab-separated, 0 lỗi BIO) kèm script tự động hóa và phân tích EDA đầy đủ.
+  \item \textbf{Mô hình BiLSTM-CRF tự cài đặt hoàn chỉnh:} Đạt \textbf{92,24\% Span-level Strict F1} trên tập Test PhoNER\_COVID19 (In-Vocab 93,88\%, OOV 79,41\%), tốc độ suy luận \textbf{1,542 ms/câu} trên GPU, kèm file trọng số \texttt{best.pt} và file dự đoán chuẩn nhóm \texttt{test\_pred.tsv}.
+  \item \textbf{Hạ tầng kiểm thử và Tài liệu hóa:} 27/27 unit test vượt qua (bao gồm kiểm chứng CRF với vét cạn $K^T$), tài liệu hướng dẫn kỹ thuật 12 bước \texttt{docs/BILSTM\_CRF\_STEP\_BY\_STEP\_GUIDE.md} và bảng theo dõi tiến trình \texttt{progress.html}.
+\end{enumerate}
+
+\section{Hạn chế và Hướng phát triển}
+Bên cạnh các kết quả đạt được, nhánh BiLSTM-CRF vẫn còn một số hạn chế và hướng mở rộng tiếp theo cho báo cáo tổng hợp cuối kỳ:
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Chưa tích hợp vector từ tiền huấn luyện ngoài:} Mô hình hiện tại đạt 92,24\% F1 hoàn toàn từ khởi tạo ngẫu nhiên. Việc nạp vector tiền huấn luyện tiếng Việt (PhoW2V hoặc FastText \texttt{cc.vi.300}) vào \texttt{configs/bilstm\_crf.yaml} dự kiến sẽ cải thiện thêm các lớp giàu ngữ nghĩa nhưng ít mẫu như \texttt{JOB} và \texttt{SYMPTOM\_AND\_DISEASE}.
+  \item \textbf{Thực hiện bảng Ablation đa seed:} Mã nguồn đã tích hợp sẵn toàn bộ cờ cấu hình (\texttt{use\_crf}, \texttt{use\_char}, \texttt{char\_encoder\_type}, \texttt{constrain\_bio}, \texttt{freeze}, \texttt{--seed}). Bước tiếp theo là chạy đầy đủ 8 cấu hình Ablation trên 3 seed khác nhau để báo cáo giá trị trung bình $\pm$ độ lệch chuẩn (mean $\pm$ std) và đối chiếu trực diện với PhoBERT/XLM-R (Thành viên 2) cùng LLM (Thành viên 3).
+\end{itemize}
+
+% ==================== TÀI LIỆU THAM KHẢO ====================
+\begin{thebibliography}{9}
+
+\bibitem{huang2015}
+Zhiheng Huang, Wei Xu, and Kai Yu.
+\textit{Bidirectional LSTM-CRF Models for Sequence Tagging}.
+arXiv preprint arXiv:1508.01991, 2015.
+
+\bibitem{lample2016}
+Guillaume Lample, Miguel Ballesteros, Sandeep Subramanian, Kazuya Kawakami, and Chris Dyer.
+\textit{Neural Architectures for Named Entity Recognition}.
+In Proceedings of NAACL-HLT, pp. 260--270, 2016.
+
+\bibitem{ma2016}
+Xuezhe Ma and Eduard Hovy.
+\textit{End-to-end Sequence Labeling via Bi-directional LSTM-CNNs-CRF}.
+In Proceedings of ACL, pp. 1064--1074, 2016.
+
+\bibitem{chiu2016}
+Jason P. C. Chiu and Eric Nichols.
+\textit{Named Entity Recognition with Bidirectional LSTM-CNNs}.
+Transactions of the Association for Computational Linguistics (TACL), 4:357--370, 2016.
+
+\bibitem{truong2021}
+Thinh Hung Truong, Mai Hoang Dao, and Dat Quoc Nguyen.
+\textit{COVID-19 Named Entity Recognition for Vietnamese}.
+In Proceedings of NAACL-HLT, pp. 2146--2153, 2021.
+
+\end{thebibliography}
+
+\end{document}

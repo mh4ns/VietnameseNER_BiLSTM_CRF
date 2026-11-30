@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi" data-type="software" data-radius="soft" data-buttons="solid" data-motion="kit">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#0f1f10">
+  <title>NER Lab: thử mô hình nhận dạng thực thể tiếng Việt</title>
+  <meta name="description" content="Nhập văn bản tiếng Việt và xem mô hình BiLSTM-CRF gán nhãn thực thể theo chuẩn BIO.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/system.css">
+  <link rel="stylesheet" href="assets/motion/motion.css">
+  <link rel="stylesheet" href="assets/layout/layout.css">
+  <link rel="stylesheet" href="assets/moments/cursor-spotlight/moment.css">
+  <style>
+    :root {
+      --p-bg: #0f1f10;
+      --p-surface: #162a17;
+      --p-ink: #ffffff;
+      --p-muted: #899289;
+      --p-accent: #c6f19d;
+      --p-accent-ink: #0f1f10;
+      --p-action: #c6f19d;
+      --p-action-ink: #0f1f10;
+      --p-inv-bg: #ffffff;
+      --p-inv-surface: #ecedec;
+      --p-inv-ink: #0f1f10;
+      --p-inv-muted: #606c60;
+      --p-inv-accent: #0f1f10;
+      --p-inv-accent-ink: #ffffff;
+      --p-inv-action: #0f1f10;
+      --p-inv-action-ink: #ffffff;
+      --font-display: "Instrument Sans", system-ui, sans-serif;
+      --font-text: "Instrument Sans", system-ui, sans-serif;
+      --font-mono: "DM Mono", ui-monospace, monospace;
+      --display-weight: 500;
+      --display-tracking: -0.028em;
+      --display-tracking-xl: -0.036em;
+      --ly-scale: 1.04;
+      --action: #c6f19d;
+      --bg: #0f1f10;
+      --surface: #162a17;
+      --ink: #ffffff;
+      --muted: #899289;
+      --hairline: rgba(255,255,255,.12);
+      --r-lg: 20px;
+      --r-md: 12px;
+      --r-sm: 8px;
+    }
+
+    body { background: var(--bg); color: var(--ink); overflow-x: hidden; }
+    .nav { position: fixed; inset: 0 0 auto; height: 72px; z-index: 20; border-bottom: 1px solid var(--hairline); background: var(--bg); }
+    .nav__inner { width: min(1280px, calc(100% - 80px)); height: 72px; margin: auto; display:flex; align-items:center; justify-content:space-between; }
+    .brand { display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; font-weight:700; font-size:20px; }
+    .brand-mark { width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--hairline); border-radius:8px; color:var(--action); font-family:var(--font-mono); }
+    .nav__status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; }
+    .status-dot.ready { background:#86efac; box-shadow:0 0 16px rgba(134,239,172,.35); }
+
+    main { min-height:100vh; }
+    .wrap { width:min(1280px, calc(100% - 80px)); margin-inline:auto; }
+    .app-hero { min-height:100vh; height:100vh; display:flex; align-items:center; padding:72px 0 48px; }
+    .hero-inner { display:grid; grid-template-columns:minmax(260px, 420px) minmax(520px, 780px); gap:48px; align-items:center; }
+    .hero-copy { align-self:center; }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; margin-bottom:24px; color:var(--action); font-family:var(--font-mono); font-size:13px; }
+    .eyebrow::before { content:""; width:28px; height:1px; background:currentColor; }
+    h1 { margin:0; max-width:420px; font-family:var(--font-display); font-size:64px; line-height:.98; letter-spacing:-.036em; font-weight:500; }
+    .lead { max-width:410px; margin:24px 0 32px; color:#c2c9c1; font-size:20px; line-height:1.5; }
+    .metrics { display:flex; gap:32px; padding-top:24px; border-top:1px solid var(--hairline); }
+    .metric strong { display:block; font-family:var(--font-mono); font-size:22px; color:var(--ink); }
+    .metric span { color:var(--muted); font-size:13px; }
+
+    .lab-window { height:min(716px, calc(100vh - 144px)); min-height:620px; border:1px solid var(--hairline); border-radius:20px; background:#101510; overflow:hidden; box-shadow:0 32px 80px rgba(0,0,0,.24); }
+    .window-bar { height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border-bottom:1px solid var(--hairline); background:#121912; }
+    .window-dots { display:flex; gap:7px; }
+    .window-dots i { width:8px; height:8px; border-radius:50%; background:#4b554b; }
+    .window-title { color:#adb7ad; font-family:var(--font-mono); font-size:12px; }
+    .window-actions { display:flex; align-items:center; gap:8px; }
+    .chip { border:1px solid var(--hairline); border-radius:999px; padding:6px 10px; color:#b4beb4; font-family:var(--font-mono); font-size:11px; }
+    .lab-grid { height:calc(100% - 56px); display:grid; grid-template-columns:52px minmax(0,1fr); }
+    .rail { border-right:1px solid var(--hairline); display:flex; flex-direction:column; align-items:center; padding-top:18px; gap:10px; }
+    .rail-icon { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; color:#9aa59a; font-family:var(--font-mono); font-size:12px; }
+    .rail-icon.active { background:var(--surface); color:var(--action); }
+    .workbench { display:grid; grid-template-rows:minmax(220px,42%) minmax(220px,58%); min-height:0; }
+    .editor { padding:20px; border-bottom:1px solid var(--hairline); min-height:0; display:flex; flex-direction:column; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; height:32px; margin-bottom:12px; }
+    .panel-title { color:#c7d0c7; font-family:var(--font-mono); font-size:12px; }
+    .run-button { height:44px; border:0; border-radius:8px; background:var(--action); color:var(--p-action-ink); padding:0 16px; font-weight:700; font-family:var(--font-text); cursor:pointer; transition:transform .16s ease, filter .16s ease; }
+    .run-button:hover { transform:translateY(-2px); filter:brightness(1.04); }
+    .run-button:active { transform:translateY(1px); }
+    .run-button:disabled { cursor:wait; opacity:.65; transform:none; }
+    textarea { flex:1; width:100%; resize:none; border:1px solid var(--hairline); border-radius:12px; outline:none; background:#0b100b; color:#eef4ee; padding:16px; font-family:var(--font-mono); font-size:14px; line-height:1.65; }
+    textarea:focus { border-color:var(--action); box-shadow:0 0 0 2px rgba(198,241,157,.18); }
+    .result-panel { min-height:0; display:flex; flex-direction:column; }
+    .result-tabs { height:48px; display:flex; align-items:flex-end; gap:24px; padding:0 20px; border-bottom:1px solid var(--hairline); }
+    .tab { height:48px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); font-size:13px; cursor:pointer; }
+    .tab.active { color:var(--ink); background:transparent; border-bottom-color:var(--action); }
+    .result-view { flex:1; min-height:0; overflow:auto; padding:20px; }
+    .empty { height:100%; min-height:180px; display:grid; place-items:center; text-align:center; color:var(--muted); font-size:14px; border:1px dashed var(--hairline); border-radius:12px; }
+    .entity-list { display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start; }
+    .entity { display:inline-flex; align-items:center; gap:8px; min-height:36px; border:1px solid var(--hairline); border-radius:8px; padding:7px 9px 7px 12px; background:#151e15; color:#edf3ed; font-size:14px; }
+    .entity-label { border-radius:999px; padding:3px 7px; font-family:var(--font-mono); font-size:10px; color:#0f1f10; background:var(--action); }
+    .entity[data-label="PER"] .entity-label { background:#8ec5ff; }
+    .entity[data-label="ORG"] .entity-label { background:#ffd36e; }
+    .entity[data-label="LOC"] .entity-label { background:#c6f19d; }
+    .entity[data-label="MISC"] .entity-label { background:#f0a7b8; }
+    .token-table { width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:12px; }
+    .token-table th, .token-table td { height:38px; padding:0 10px; border-bottom:1px solid var(--hairline); text-align:left; }
+    .token-table th { color:var(--muted); font-weight:400; }
+    .tag { color:var(--action); }
+    .error { color:#fda4af; }
+
+    @media (max-width: 1023px) {
+      .nav__inner, .app-hero, .wrap { width:calc(100% - 48px); }
+      .hero-inner { grid-template-columns:320px minmax(420px, 1fr); gap:24px; }
+      h1 { font-size:52px; }
+      .lead { font-size:18px; }
+    }
+    @media (min-width:768px) and (max-width:900px) {
+      .hero-inner { grid-template-columns:280px minmax(0,1fr); }
+    }
+    @media (max-width: 767px) {
+      .nav { height:56px; }
+      .nav__inner { width:calc(100% - 32px); height:56px; }
+      .nav__status .status-copy { display:none; }
+      main { padding-top:56px; }
+      .app-hero, .wrap { width:calc(100% - 48px); }
+      .app-hero { height:788px; min-height:788px; padding:32px 0 24px; }
+      .hero-inner { height:732px; display:flex; flex-direction:column; align-items:stretch; gap:24px; }
+      .hero-copy { display:grid; grid-template-columns:1fr; }
+      .eyebrow { margin-bottom:12px; }
+      h1 { max-width:342px; font-size:39px; line-height:1.02; }
+      .lead { max-width:342px; margin:12px 0 16px; font-size:16px; }
+      .metrics { display:none; }
+      .lab-window { height:256px; min-height:256px; border-radius:12px; }
+      .window-bar { height:44px; }
+      .window-title { display:none; }
+      .lab-grid { height:calc(100% - 44px); grid-template-columns:minmax(0,1fr); }
+      .rail { display:none; }
+      .workbench { grid-template-rows:132px 124px; }
+      .editor { padding:10px; }
+      .panel-head { height:36px; margin-bottom:6px; }
+      .run-button { height:36px; }
+      textarea { padding:10px; font-size:12px; }
+      .result-tabs { height:40px; padding:0 10px; }
+      .tab { height:40px; }
+      .result-view { padding:10px; }
+      .empty { min-height:104px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav__inner wrap">
+      <a class="brand" href="/" aria-label="NER Lab trang chủ">
+        <span class="brand-mark">NER</span>
+        <span>NER Lab</span>
+      </a>
+      <div class="nav__status" id="modelStatus">
+        <span class="status-dot"></span>
+        <span class="status-copy">Đang nạp mô hình</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="app-hero" aria-labelledby="page-title" data-enter data-moment="cursor-spotlight">
+      <div class="hero-inner wrap">
+      <div class="hero-copy">
+        <div class="eyebrow">BiLSTM + CRF</div>
+        <h1 id="page-title">Công cụ NER tiếng Việt</h1>
+        <p class="lead">Nhập câu văn và xem mô hình gán nhãn người, tổ chức, địa điểm theo chuẩn BIO.</p>
+        <div class="metrics" aria-label="Kết quả kiểm tra mô hình">
+          <div class="metric"><strong>92,24%</strong><span>F1 trên tập test</span></div>
+          <div class="metric"><strong>1,54 ms</strong><span>Độ trễ trung bình</span></div>
+        </div>
+      </div>
+
+      <div class="lab-window app-frame" role="region" aria-label="Mô phỏng suy luận" data-visual>
+        <div class="window-bar">
+          <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="window-title">inference / vietnamese-ner</span>
+          <div class="window-actions"><span class="chip">CPU</span><span class="chip">BIO</span></div>
+        </div>
+        <div class="lab-grid">
+          <aside class="rail" aria-label="Công cụ">
+            <span class="rail-icon active" title="Suy luận">A</span>
+            <span class="rail-icon" title="Token">T</span>
+          </aside>
+          <div class="workbench">
+            <div class="editor">
+              <div class="panel-head">
+                <label class="panel-title" for="textInput">input.txt</label>
+                <button class="run-button" id="runButton" type="button">Chạy suy luận</button>
+              </div>
+              <textarea id="textInput" spellcheck="false" aria-label="Văn bản kiểm thử">Nguyễn Văn An làm việc tại FPT Software ở Hà Nội.</textarea>
+            </div>
+            <div class="result-panel">
+              <div class="result-tabs" role="tablist">
+                <button class="tab active" id="entityTab" type="button" role="tab" aria-selected="true" aria-controls="entityView">Thực thể</button>
+                <button class="tab" id="tokenTab" type="button" role="tab" aria-selected="false" aria-controls="tokenView">Token</button>
+              </div>
+              <div class="result-view" id="entityView" role="tabpanel" aria-labelledby="entityTab">
+                <div class="empty">Chưa có kết quả</div>
+              </div>
+              <div class="result-view" id="tokenView" role="tabpanel" aria-labelledby="tokenTab" hidden>
+                <div class="empty">Chưa có kết quả</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/moments/moments.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

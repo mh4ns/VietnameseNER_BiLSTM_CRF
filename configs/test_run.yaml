@@ -1,0 +1,34 @@
+data:
+  train: data/processed/word/train.conll
+  dev:   data/processed/word/dev.conll
+  test:  data/processed/word/test.conll
+  lower_words: true
+  max_word_len: 40
+
+embedding:
+  path: null
+  binary: false
+  dim: 128
+  freeze: false
+
+model:
+  use_char: true
+  char_dim: 24
+  char_filters: 32
+  char_encoder_type: cnn
+  char_dropout: 0.5
+  hidden: 64
+  num_layers: 1
+  dropout: 0.2
+  word_dropout: 0.05
+  use_crf: true
+  constrain_bio: false
+
+train:
+  epochs: 2
+  batch_size: 64
+  lr: 0.005
+  clip: 5.0
+  patience: 2
+  seed: 42
+  out_dir: checkpoints/test_run

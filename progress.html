@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiến Trình Đồ Án Vietnamese NER | BiLSTM-CRF</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.15);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.15);
+      --code-bg: #090d16;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+    }
+
+    .badge-container {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+    }
+
+    .badge-git {
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .badge-role {
+      background: rgba(168, 85, 247, 0.12);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+
+    .badge-live {
+      background: var(--success-bg);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(to right, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 800px;
+    }
+
+    /* Overall Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .stat-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Progress Bar */
+    .progress-bar-container {
+      background: #0f172a;
+      border-radius: 9999px;
+      height: 10px;
+      width: 100%;
+      overflow: hidden;
+      margin-top: 0.5rem;
+      border: 1px solid var(--card-border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      border-radius: 9999px;
+      transition: width 1s ease-in-out;
+    }
+
+    /* Section Tabs / Navigation */
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 2.5rem 0 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .section-title span {
+      background: var(--accent-glow);
+      color: var(--accent);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    /* Folder Explorer Grid */
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .folder-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .folder-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.3);
+    }
+
+    .folder-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .folder-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .folder-owner {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+
+    .folder-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .file-list {
+      list-style: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      background: var(--code-bg);
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      margin-top: auto;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.3rem 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-name {
+      color: #cbd5e1;
+    }
+
+    .file-purpose {
+      color: #64748b;
+      font-size: 0.75rem;
+    }
+
+    /* Steps Table */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .step-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 1.25rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .step-card:hover {
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .step-number {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .step-number.completed {
+      background: var(--success-bg);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #34d399;
+    }
+
+    .step-content h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 0.25rem;
+    }
+
+    .step-content p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .step-meta {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .step-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+    }
+
+    .status-pushed {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .status-done {
+      background: var(--success-bg);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-pending {
+      background: rgba(148, 163, 184, 0.1);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      padding-top: 2rem;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .guide-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .guide-banner h3 {
+      font-size: 1.05rem;
+      color: #f8fafc;
+      margin-bottom: 0.2rem;
+    }
+
+    .guide-banner p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .btn-guide {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-guide:hover {
+      opacity: 0.9;
+    }
+
+    .capabilities-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .cap-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .cap-card h3 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      color: #38bdf8;
+    }
+
+    .cap-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .cap-list code {
+      color: #38bdf8;
+      background: var(--code-bg);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    a.inline-link {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+
+    a.inline-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- Header -->
+    <header>
+      <div class="badge-container">
+        <span class="badge badge-git">🌿 Branch: Huy-1</span>
+        <span class="badge badge-role">👤 Thành viên 1: Data Pipeline & BiLSTM-CRF</span>
+        <span class="badge badge-live">● 27/27 Unit Tests PASS</span>
+      </div>
+      <h1>Tiến Trình & Kiến Trúc Dự Án Vietnamese NER</h1>
+      <p class="subtitle">
+        Đồ án môn Học sâu (VNU-UET). Nghiên cứu so sánh 3 trường phái nhận dạng thực thể tiếng Việt:
+        <strong>BiLSTM-CRF Truyền thống</strong> vs. <strong>Pretrained Transformers (PhoBERT/XLM-R)</strong> vs. <strong>LLM In-Context Learning</strong>.
+      </p>
+    </header>
+
+    <!-- Guide Banner -->
+    <div class="guide-banner">
+      <div>
+        <h3>📘 Tài Liệu Hướng Dẫn Toàn Diện Step 1 &rarr; Step 12</h3>
+        <p>Chi tiết kiến trúc tensor, toán học CRF/Viterbi, code thực tế trong repo, 8 cấu hình Ablation và 10 câu hỏi tự kiểm tra.</p>
+      </div>
+      <a class="btn-guide" href="docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md">Mở docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md &rarr;</a>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Tiến độ Thành viên 1</span>
+        <span class="stat-value">100%</span>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" style="width: 100%;"></div>
+        </div>
+        <span class="stat-desc">Hoàn thành 12 bước + Guide thực chiến</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Bộ dữ liệu thực nghiệm</span>
+        <span class="stat-value">PhoNER_COVID19</span>
+        <span class="stat-desc">Train: 5,027 câu | Dev: 2,000 | Test: 3,000 (20 nhãn BIO)</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Unit Test Đơn Vị</span>
+        <span class="stat-value" style="color: #34d399;">27 / 27 PASS</span>
+        <span class="stat-desc">data (4), emb (3), char (5), crf (7), model (4), eval (4)</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Hiệu năng Test Run (2 epochs)</span>
+        <span class="stat-value" style="color: #38bdf8;">85.55% F1</span>
+        <span class="stat-desc">Dev F1: 86.37% | P: 87.42% / R: 83.76% | 0.722 ms/câu</span>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-label">Phân tích In-Vocab vs OOV</span>
+        <span class="stat-value" style="color: #c084fc;">88.19% / 59.78%</span>
+        <span class="stat-desc">In-Vocab F1: 88.19% | OOV F1: 59.78% (11.84% OOV)</span>
+      </div>
+    </div>
+
+    <!-- Benchmark & Capabilities -->
+    <div class="capabilities-grid">
+      <div class="cap-card">
+        <h3>✨ Năng Lực Mới Đã Tích Hợp</h3>
+        <ul class="cap-list">
+          <li><strong>CharCNN Pad Masking:</strong> Mask ký tự pad (<code>-1e9</code>) trước max-pool và triệt tiêu về 0 tuyệt đối cho word slot toàn pad (kèm <code>CharBiLSTM</code>).</li>
+          <li><strong>BIO Transition Constraints:</strong> <code>build_bio_constraints</code> chặn cứng chuyển tiếp phi lý (<code>START/O &rarr; I-X</code>, <code>B-X &rarr; I-Y</code>) bằng buffer không học.</li>
+          <li><strong>Softmax Baseline Switch:</strong> Cờ <code>use_crf</code> trong <code>BiLSTMCRF</code> cho phép chuyển đổi mượt mà giữa CRF (NLL/Viterbi) và Softmax (Cross-Entropy/argmax).</li>
+          <li><strong>Exact OOV Span Analyzer:</strong> <code>compute_oov_metrics</code> phân hoạch span rời nhau bằng <code>seqeval.scheme.Entities</code>, loại bỏ hoàn toàn đếm trùng FP.</li>
+          <li><strong>Inference &amp; Checkpointing an toàn:</strong> <code>weights_only=True</code> và API <code>BiLSTMCRFPredictor.predict_entities()</code> trả về entity spans hoàn chỉnh.</li>
+        </ul>
+      </div>
+
+      <div class="cap-card">
+        <h3>📊 Số Liệu Đo Đạc Thực Tế (<code>checkpoints/test_run</code>)</h3>
+        <ul class="cap-list">
+          <li><strong>Epoch 1 &rarr; 2:</strong> Train Loss <code>16.7036 &rarr; 3.4445</code> | Dev F1 <code>76.05% &rarr; 86.37%</code></li>
+          <li><strong>Test Strict (3,000 câu):</strong> P = <code>87.42%</code>, R = <code>83.76%</code>, F1 = <code>85.55%</code> (11,735 gold / 11,243 pred)</li>
+          <li><strong>In-Vocab (10,346 gold):</strong> P = <code>87.53%</code>, R = <code>88.85%</code>, F1 = <code>88.19%</code></li>
+          <li><strong>OOV Entities (1,389 gold):</strong> P = <code>85.85%</code>, R = <code>45.86%</code>, F1 = <code>59.78%</code></li>
+          <li><strong>Overfit 1 batch (8 câu, 300 bước):</strong> Loss <code>88.1818 &rarr; 0.0044</code>, khớp 100% câu 0</li>
+          <li><strong>Độ trễ suy luận (CPU):</strong> <code>0.722 ms/câu</code> (đo qua <code>time.perf_counter()</code>)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section: Cấu trúc thư mục -->
+    <h2 class="section-title">
+      📁 Cấu Trúc & Giải Thích Chi Tiết Các Thư Mục
+      <span>Architecture Spec</span>
+    </h2>
+
+    <div class="folder-grid">
+      <!-- data/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 data/</div>
+          <span class="folder-owner">TV1 phụ trách</span>
+        </div>
+        <p class="folder-desc">
+          Quản lý toàn bộ dữ liệu thô và dữ liệu sạch. Đóng vai trò là nguồn dữ liệu duy nhất (Single Source of Truth) cho cả 3 thành viên trong nhóm.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name">data/raw/</span>
+            <span class="file-purpose">Dữ liệu thô gốc từ VinAI (syllable & word)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">data/processed/word/</span>
+            <span class="file-purpose">Dữ liệu CoNLL từ ghép (BiLSTM, PhoBERT)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">data/processed/syllable/</span>
+            <span class="file-purpose">Dữ liệu CoNLL âm tiết (XLM-R, ablation)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">download_data.py</span>
+            <span class="file-purpose">Tải và tiền xử lý NFC + IOB2 tự động</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- src/data_loader/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 src/data_loader/</div>
+          <span class="folder-owner">TV1 phụ trách</span>
+        </div>
+        <p class="folder-desc">
+          Chứa các module nạp dữ liệu, chuẩn hóa Unicode NFC, chuyển đổi nhãn IOB1 sang IOB2, tạo Vocab và Dataset/DataLoader với dynamic padding.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name">conll_dataset.py</span>
+            <span class="file-purpose">read_conll, Vocab, NERDataset, make_collate</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">embeddings.py</span>
+            <span class="file-purpose">Word2Vec/FastText, build_embedding_matrix, inspect_coverage</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">token_alignment.py</span>
+            <span class="file-purpose">Căn chỉnh token âm tiết vs subword (cho TV2)</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- src/models/bilstm_crf/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 src/models/bilstm_crf/</div>
+          <span class="folder-owner">TV1 phụ trách</span>
+        </div>
+        <p class="folder-desc">
+          Mô hình chuỗi cổ điển BiLSTM-CRF được tự lập trình hoàn toàn từ đầu (From Scratch), hỗ trợ CharCNN pad masking, ràng buộc BIO, Softmax switch và API trích xuất span.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name">char_encoder.py</span>
+            <span class="file-purpose">CharCNN (pad masking + zero all-pad) & CharBiLSTM</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">crf.py</span>
+            <span class="file-purpose">CRF Log-space, Viterbi & build_bio_constraints</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">model.py</span>
+            <span class="file-purpose">BiLSTMCRF (use_crf CRF/Softmax switch, mode-safe predict)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">inference.py</span>
+            <span class="file-purpose">BiLSTMCRFPredictor (.predict & .predict_entities, weights_only=True)</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- src/evaluation/ & pretrained/ & llm/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 src/ (Phần TV2 & TV3)</div>
+          <span class="folder-owner">TV2 & TV3 phụ trách</span>
+        </div>
+        <p class="folder-desc">
+          Các module dùng chung cho việc đánh giá chuẩn mực seqeval và 2 trường phái còn lại của đề tài.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name">evaluation/metrics.py</span>
+            <span class="file-purpose">Span-level Strict F1 (IOB2, zero_division=0)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">models/pretrained/</span>
+            <span class="file-purpose">Wrapper fine-tune PhoBERT và XLM-RoBERTa</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">llm_experiments/</span>
+            <span class="file-purpose">Prompts, parser JSON/BIO và script gọi LLM</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- scripts/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 scripts/</div>
+          <span class="folder-owner">Dùng chung</span>
+        </div>
+        <p class="folder-desc">
+          Các tập lệnh thực thi huấn luyện mô hình, kiểm tra overfit, phân tích chính xác thực thể OOV và tải dữ liệu.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name">train_bilstm.py</span>
+            <span class="file-purpose">Train + Early Stopping, --seed/--out_dir/--epochs, metrics.json</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">overfit_one_batch.py</span>
+            <span class="file-purpose">Debug sanity check loss < 0.1 trên 1 batch</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">analyze_oov.py</span>
+            <span class="file-purpose">compute_oov_metrics: phân hoạch span In-Vocab vs OOV chuẩn xác</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">download_data.py</span>
+            <span class="file-purpose">Script tải dataset chính thức từ repo</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- tests/ & docs/ & notebooks/ -->
+      <div class="folder-card">
+        <div class="folder-header">
+          <div class="folder-name">📁 tests/ & docs/ & notebooks/</div>
+          <span class="folder-owner">Kiểm thử & Tài liệu</span>
+        </div>
+        <p class="folder-desc">
+          Hệ thống 27 unit tests tự động, tài liệu hướng dẫn Step 1–12 và phân tích EDA trên PhoNER_COVID19.
+        </p>
+        <ul class="file-list">
+          <li class="file-item">
+            <span class="file-name"><a class="inline-link" href="docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md">docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md</a></span>
+            <span class="file-purpose">Hướng dẫn chi tiết Step 1→12, 8 Ablation & 10 Q&A</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">tests/test_{data,embeddings,char_encoder}.py</span>
+            <span class="file-purpose">12 unit tests (NFC, IOB2, Vocab, W2V, Char masking)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">tests/test_{crf,model,eval_and_inference}.py</span>
+            <span class="file-purpose">15 unit tests (Brute-force CRF, BIO, Softmax, OOV, Predictor)</span>
+          </li>
+          <li class="file-item">
+            <span class="file-name">notebooks/eda.py &amp; app/app.py</span>
+            <span class="file-purpose">Thống kê EDA PhoNER_COVID19 &amp; Web Demo Streamlit</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section: Tiến trình 12 bước -->
+    <h2 class="section-title">
+      🧭 Tiến Trình Từng Bước (Step 1 &rarr; Step 12)
+      <span><a class="inline-link" href="docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md">Xem hướng dẫn chi tiết &rarr;</a></span>
+    </h2>
+
+    <div class="timeline">
+      <!-- Bước 1 -->
+      <div class="step-card">
+        <div class="step-number completed">B1</div>
+        <div class="step-content">
+          <h3>Hiểu dữ liệu CoNLL &amp; Nhãn BIO (EDA)</h3>
+          <p>Train: 5,027 câu (132,511 tokens), Dev: 2,000 câu (2.33% OOV), Test: 3,000 câu (2.65% OOV), 0 vi phạm BIO, p95 độ dài &le; 55 tokens.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-pushed">✓ Hoàn tất &amp; Kiểm chứng</span>
+        </div>
+      </div>
+
+      <!-- Bước 2 -->
+      <div class="step-card">
+        <div class="step-number completed">B2</div>
+        <div class="step-content">
+          <h3>Đọc dữ liệu CoNLL, Chuẩn hóa NFC, IOB1 &rarr; IOB2</h3>
+          <p>Cài đặt <code>normalize_text</code> (NFC), <code>iob1_to_iob2</code> (idempotent), <code>read_conll</code> trong <code>conll_dataset.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-pushed">✓ Hoàn tất &amp; Kiểm chứng</span>
+        </div>
+      </div>
+
+      <!-- Bước 3 -->
+      <div class="step-card">
+        <div class="step-number completed">B3</div>
+        <div class="step-content">
+          <h3>Xây dựng Từ điển Vocab (Word / Char / Tag)</h3>
+          <p><code>word_vocab=4,673</code>, <code>char_vocab=170</code> (giữ hoa/thường), <code>tags=20</code> (<code>O=0</code>). Khôi phục qua <code>Vocab.from_itos</code>, chống data leakage.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-pushed">✓ Hoàn tất &amp; Kiểm chứng</span>
+        </div>
+      </div>
+
+      <!-- Bước 4 -->
+      <div class="step-card">
+        <div class="step-number completed">B4</div>
+        <div class="step-content">
+          <h3>Pretrained Embeddings (Word2Vec / FastText) &amp; Coverage</h3>
+          <p>Hàm <code>build_embedding_matrix</code> và <code>inspect_coverage</code> (liệt kê <code>top_oov</code>). Pass 3/3 tests trong <code>test_embeddings.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 3/3 Tests PASS</span>
+        </div>
+      </div>
+
+      <!-- Bước 5 -->
+      <div class="step-card">
+        <div class="step-number completed">B5</div>
+        <div class="step-content">
+          <h3>Dataset, Collate Function, Dynamic Padding &amp; Masking</h3>
+          <p><code>NERDataset</code> và <code>make_collate</code> tạo batch <code>words [B,T]</code>, <code>chars [B,T,L]</code> (max 40), <code>tags [B,T]</code>, <code>mask [B,T]</code>. Pass 4/4 tests trong <code>test_data.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 4/4 Tests PASS</span>
+        </div>
+      </div>
+
+      <!-- Bước 6 -->
+      <div class="step-card">
+        <div class="step-number completed">B6</div>
+        <div class="step-content">
+          <h3>Character Encoder (CharCNN Pad Masking &amp; CharBiLSTM)</h3>
+          <p><code>CharCNN</code> mask ký tự pad (<code>-1e9</code>) trước max-pool và zero hóa từ toàn pad; <code>CharBiLSTM</code> kiểm tra <code>hidden_dim &ge; 1</code>. Pass 5/5 tests trong <code>test_char_encoder.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 5/5 Tests PASS</span>
+        </div>
+      </div>
+
+      <!-- Bước 7 -->
+      <div class="step-card">
+        <div class="step-number completed">B7</div>
+        <div class="step-content">
+          <h3>BiLSTM Contextual Encoder</h3>
+          <p>BiLSTM 2 chiều (2&times;256 &rarr; 512d) với <code>pack_padded_sequence</code> / <code>pad_packed_sequence(..., total_length=T)</code> và 3 điểm dropout.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ Hoàn tất &amp; Kiểm chứng</span>
+        </div>
+      </div>
+
+      <!-- Bước 8 -->
+      <div class="step-card">
+        <div class="step-number completed">B8</div>
+        <div class="step-content">
+          <h3>Linear-Chain CRF &amp; Ràng Buộc BIO (<code>build_bio_constraints</code>)</h3>
+          <p>Forward Log-space, Viterbi Decode, và buffer ràng buộc BIO cứng (<code>-1e4</code>). So khớp tuyệt đối brute-force <code>K^T</code>; pass 7/7 tests trong <code>test_crf.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 7/7 Tests PASS</span>
+        </div>
+      </div>
+
+      <!-- Bước 9 -->
+      <div class="step-card">
+        <div class="step-number completed">B9</div>
+        <div class="step-content">
+          <h3>Ghép <code>BiLSTMCRF</code> (CRF / Softmax Switch) &amp; Overfit 1 Batch</h3>
+          <p>Hỗ trợ cờ <code>use_crf</code> (CRF vs Softmax), bảo toàn <code>self.training</code> trong <code>predict()</code>. Overfit 8 câu: Loss <code>88.1818 &rarr; 0.0044</code>, khớp 100%; pass 4/4 tests <code>test_model.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 4/4 Tests PASS</span>
+        </div>
+      </div>
+
+      <!-- Bước 10 -->
+      <div class="step-card">
+        <div class="step-number completed">B10</div>
+        <div class="step-content">
+          <h3>Vòng Huấn Luyện Đầy Đủ, Checkpointing &amp; Latency</h3>
+          <p><code>train_bilstm.py</code> hỗ trợ <code>--seed/--out_dir/--epochs</code>, lưu <code>best.pt</code> (tương thích <code>weights_only=True</code>) và <code>metrics.json</code>: Dev F1 = <code>86.37%</code>, Test F1 = <code>85.55%</code>, <code>0.722 ms/câu</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ Đã chạy &amp; Lưu metrics</span>
+        </div>
+      </div>
+
+      <!-- Bước 11 -->
+      <div class="step-card">
+        <div class="step-number completed">B11</div>
+        <div class="step-content">
+          <h3>Span-Level Strict F1 &amp; Phân Tích Chính Xác In-Vocab vs OOV</h3>
+          <p><code>compute_span_metrics</code> (<code>zero_division=0</code>) và <code>compute_oov_metrics</code> phân hoạch span chuẩn xác: Overall <code>85.55%</code>, In-Vocab <code>88.19%</code>, OOV <code>59.78%</code> (khớp <code>seqeval</code> &lt; 1e-6).</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ Đã kiểm chứng OOV</span>
+        </div>
+      </div>
+
+      <!-- Bước 12 -->
+      <div class="step-card">
+        <div class="step-number completed">B12</div>
+        <div class="step-content">
+          <h3>Module Suy Luận <code>BiLSTMCRFPredictor</code> &amp; API <code>predict_entities</code></h3>
+          <p>Nạp checkpoint bằng <code>weights_only=True</code>, chuẩn hóa <code>id_to_tag</code>, thêm <code>predict_entities()</code> trích xuất span hoàn chỉnh. Pass 4/4 tests trong <code>test_eval_and_inference.py</code>.</p>
+        </div>
+        <div class="step-meta">
+          <span class="step-status status-done">✓ 4/4 Tests PASS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      Đồ án Nhận dạng thực thể có tên (NER) Tiếng Việt &bull; Đại học Công nghệ (VNU-UET) &bull;
+      <a class="inline-link" href="docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md">docs/BILSTM_CRF_STEP_BY_STEP_GUIDE.md</a> &bull; Branch: <code>Huy-1</code>
+    </footer>
+
+  </div>
+</body>
+</html>

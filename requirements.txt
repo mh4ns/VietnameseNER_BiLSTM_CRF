@@ -1,0 +1,8 @@
+torch
+numpy
+gensim
+seqeval
+pyvi
+pyyaml
+tqdm
+pytest

@@ -1,0 +1,34 @@
+data:
+  train: data/processed/word/train.conll
+  dev:   data/processed/word/dev.conll
+  test:  data/processed/word/test.conll
+  lower_words: true
+  max_word_len: 40
+
+embedding:
+  path: null          # đường dẫn file pretrained (.vec / .bin / .txt); null = khởi tạo ngẫu nhiên
+  binary: false
+  dim: 300
+  freeze: false
+
+model:
+  use_char: true
+  char_dim: 30
+  char_filters: 50
+  char_encoder_type: cnn  # cnn hoặc bilstm
+  char_dropout: 0.5
+  hidden: 256
+  num_layers: 2
+  dropout: 0.33
+  word_dropout: 0.05
+  use_crf: true
+  constrain_bio: false
+
+train:
+  epochs: 50
+  batch_size: 32
+  lr: 0.001
+  clip: 5.0
+  patience: 7
+  seed: 42
+  out_dir: checkpoints/bilstm_crf
